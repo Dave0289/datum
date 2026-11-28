@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datum · Project &amp; Schedule Manager</title>
+<meta name="description" content="Datum keeps your office's projects, clients and workloads in one place, and shows the knock-on effect of a rush job before you say yes.">
+<link rel="icon" href="img/datum-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E9EDEA; --sheet:#F7F8F6; --ink:#19202A; --soft:#4A5562; --line:#9AA5AE; --hair:#C9D0D3;
+  --teal:#0F6E74; --late:#C8372D; --ok:#2E7D4F;
+  --b1:#5FB3A6; --b2:#D9A646; --b3:#A99BD6; --b4:#C98AB0; --b5:#7FA7D9;
+  --measure:68ch;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Archivo",system-ui,sans-serif;font-variation-settings:"wdth" 100;
+  font-size:1.0625rem;line-height:1.55;-webkit-font-smoothing:antialiased;}
+/* faint drafting grid on the paper */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(var(--hair) 1px,transparent 1px),linear-gradient(90deg,var(--hair) 1px,transparent 1px);
+  background-size:48px 48px;opacity:.35}
+a{color:var(--teal)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* header */
+header.top{display:flex;align-items:center;justify-content:space-between;padding:26px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand svg{width:34px;height:34px}
+.brand b{font-size:1.45rem;font-weight:750;letter-spacing:.01em;font-stretch:112%;font-variation-settings:"wdth" 112}
+.brand span{display:block;font-size:.8rem;color:var(--soft);font-weight:450;margin-top:-2px}
+header.top nav a{color:var(--ink);text-decoration:none;margin-left:26px;font-weight:500}
+header.top nav a:hover{color:var(--teal)}
+
+/* hero */
+.hero{padding:40px 0 10px}
+.hero h1{font-size:clamp(2.7rem,7.2vw,6.1rem);line-height:.93;margin:0;font-weight:780;
+  font-stretch:68%;font-variation-settings:"wdth" 68;letter-spacing:-.01em;max-width:13ch}
+.hero p.lede{font-size:1.28rem;max-width:44ch;color:var(--soft);margin:26px 0 0}
+/* the datum line: the one strong graphic idea */
+.datum{position:relative;margin:54px 0 0;height:44px}
+.datum::before{content:"";position:absolute;left:44px;right:0;top:21px;border-top:2px solid var(--teal)}
+.datum svg{position:absolute;left:0;top:0;width:44px;height:44px}
+.datum em{position:absolute;left:58px;top:-6px;font-style:normal;font-size:.85rem;color:var(--teal);font-weight:600;
+  font-variant-numeric:tabular-nums}
+
+/* live schedule */
+.live{background:var(--sheet);border:1.5px solid var(--ink);margin-top:6px;padding:26px 28px 28px;position:relative}
+.live-head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.live-head h2{margin:0;font-size:1.35rem;font-weight:700}
+.live-head p{margin:4px 0 0;color:var(--soft);max-width:52ch;font-size:.98rem}
+.btn{font:inherit;font-weight:600;font-size:.98rem;border:1.5px solid var(--ink);background:var(--ink);color:var(--sheet);
+  padding:11px 18px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn[hidden]{display:none}
+.weeks,.row{display:grid;grid-template-columns:150px 1fr;align-items:center}
+.weeks{font-size:.8rem;color:var(--soft);margin-bottom:6px}
+.weeks .cols{display:grid;grid-template-columns:repeat(5,1fr)}
+.weeks .cols span{border-left:1px solid var(--hair);padding-left:6px}
+.row{min-height:64px;border-top:1px solid var(--hair)}
+.row:last-of-type{border-bottom:1px solid var(--hair)}
+.who b{display:block;font-weight:650;font-size:.98rem}
+.who small{color:var(--soft);font-size:.8rem}
+.track{position:relative;height:64px;
+  background-image:linear-gradient(90deg,var(--hair) 1px,transparent 1px);background-size:20% 100%}
+.bar{position:absolute;top:14px;height:30px;border-radius:2px;font-size:.76rem;font-weight:600;color:var(--ink);
+  padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;
+  transition:left .6s cubic-bezier(.3,.7,.2,1),width .6s,box-shadow .3s}
+.bar.late{box-shadow:inset 0 0 0 2px var(--late)}
+.bar.new{background:repeating-linear-gradient(135deg,#fff 0 6px,#E4E8E6 6px 12px);border:1.5px dashed var(--ink);opacity:0;transition:opacity .4s}
+.live.preview .bar.new,.live.done .bar.new{opacity:1}
+.live.done .bar.new{background:var(--b5);border-style:solid}
+.due{position:absolute;top:10px;width:0;height:38px;border-left:2px dotted var(--ink);opacity:.6}
+.due::after{content:attr(data-label);position:absolute;bottom:-14px;left:-9px;font-size:.66rem;color:var(--soft);white-space:nowrap}
+/* dimension line that measures the push */
+.dim{position:absolute;top:48px;height:10px;border-left:1.5px solid var(--teal);border-right:1.5px solid var(--teal);
+  opacity:0;transition:opacity .4s .35s}
+.dim::before{content:"";position:absolute;left:0;right:0;top:4px;border-top:1.5px solid var(--teal)}
+.dim span{position:absolute;left:100%;top:-4px;margin-left:6px;padding:0 2px;
+  font-size:.7rem;font-weight:650;color:var(--teal);white-space:nowrap}
+.live.preview .dim{opacity:1}
+.effect{margin-top:20px;border-left:3px solid var(--late);padding:4px 0 4px 16px;display:none}
+.live.preview .effect{display:block}
+.effect p{margin:0 0 6px}
+.effect ul{margin:0 0 8px;padding-left:18px}
+.effect li.late{color:var(--late);font-weight:600}
+.effect .actions{display:flex;gap:10px;margin-top:12px}
+.legend{margin:10px 0 0;font-size:.8rem;color:var(--soft)}
+.status{margin-top:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.status::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.status.bad::before{background:var(--late)}
+.live.preview .status{display:none}
+
+/* sections */
+section{padding:96px 0 0}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
+.split.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.split.flip .copy{order:2}
+h2.big{font-size:clamp(2rem,4vw,3.1rem);line-height:1;margin:0 0 18px;font-weight:760;font-stretch:74%;font-variation-settings:"wdth" 74}
+.copy p{max-width:var(--measure);color:var(--soft);margin:0 0 14px}
+.copy ul{padding-left:20px;margin:6px 0 0;color:var(--soft)}
+.copy li{margin-bottom:6px}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border:1.5px solid var(--ink);background:#1f2328}
+figcaption{font-size:.85rem;color:var(--soft);margin-top:10px}
+.effectshot{max-width:420px}
+.effectshot img{border:none;box-shadow:0 0 0 1.5px var(--ink)}
+
+/* facts: a title-block style table, the drawing-sheet convention */
+.titleblock{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);background:var(--sheet);margin-top:34px}
+.titleblock div{padding:20px 22px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.titleblock div:nth-child(3n){border-right:none}
+.titleblock div:nth-last-child(-n+3){border-bottom:none}
+.titleblock b{display:block;font-size:1.02rem;margin-bottom:4px}
+.titleblock span{color:var(--soft);font-size:.95rem}
+
+footer{margin-top:110px;border-top:2px solid var(--teal);padding:28px 0 48px;display:flex;flex-wrap:wrap;gap:12px 40px;
+  justify-content:space-between;color:var(--soft);font-size:.92rem}
+footer strong{color:var(--ink)}
+
+@media (max-width:860px){
+  .split,.split.flip{grid-template-columns:1fr;gap:28px}
+  .split.flip .copy{order:0}
+  .titleblock{grid-template-columns:1fr}
+  .titleblock div{border-right:none!important;border-bottom:1px solid var(--ink)!important}
+  .titleblock div:last-child{border-bottom:none!important}
+  header.top nav{display:none}
+  .weeks,.row{grid-template-columns:1fr}
+  .weeks>span:first-child{display:none}
+  .who{padding-top:10px}
+  .bar{font-size:0;padding:0}
+  .dim span,.due::after{display:none}
+  .live{padding:20px 16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="brand" href="#">
+    <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="13" fill="none" stroke="#19202A" stroke-width="2"/><path d="M22 9a13 13 0 0 1 13 13H22z" fill="#19202A"/><path d="M22 35a13 13 0 0 1-13-13h13z" fill="#19202A"/></svg>
+    <div><b>Datum</b><span>Project &amp; Schedule Manager</span></div>
+  </a>
+  <nav><a href="#try">Try it</a><a href="#tour">Tour</a><a href="#details">Details</a></nav>
+</header>
+
+<main>
+<div class="hero">
+  <h1>Know when it'll actually be done.</h1>
+  <p class="lede">Datum keeps your office's projects, clients and workloads in one place, and shows the knock-on effect of a rush job before you say yes.</p>
+</div>
+
+<div class="datum" aria-hidden="true">
+  <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="13" fill="var(--sheet)" stroke="#0F6E74" stroke-width="2"/><path d="M22 9a13 13 0 0 1 13 13H22z" fill="#0F6E74"/><path d="M22 35a13 13 0 0 1-13-13h13z" fill="#0F6E74"/></svg>
+  <em>±0'-0"  today</em>
+</div>
+
+<div class="live" id="try" aria-label="Interactive example of the Datum Schedule">
+  <div class="live-head">
+    <div>
+      <h2>A client calls with a rush job</h2>
+      <p>Here's a small office's Schedule. See what a 4-day rush rendering for Alex would do before you agree to it.</p>
+    </div>
+    <button class="btn" id="previewBtn">Preview the rush job</button>
+    <button class="btn ghost" id="resetBtn" hidden>Start over</button>
+  </div>
+
+  <div class="weeks"><span></span><div class="cols"><span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span><span>Week 5</span></div></div>
+  <div id="rows"></div>
+
+  <p class="legend">Dotted lines are due dates.</p>
+  <div class="status" id="status" role="status">Nothing is going to be late.</div>
+
+  <div class="effect" id="effect" aria-live="polite">
+    <p><b>If you do this,</b> Alex's other jobs move 4 working days later:</p>
+    <ul id="effectList"></ul>
+    <p>Nothing changes until you click Go ahead.</p>
+    <div class="actions">
+      <button class="btn" id="goBtn">Go ahead</button>
+      <button class="btn ghost" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<section id="tour">
+  <div class="split">
+    <div class="copy">
+      <h2 class="big">Everyone's work, in order</h2>
+      <p>Each person has one list. The top job is what they're on now, and the finish dates fill themselves in from how big each job is, who's off, and the days the office is closed.</p>
+      <p>Move a job up, mark it done, hand it to someone else. Datum works out the dates again and tells you right away if anything will miss its due date.</p>
+    </div>
+    <figure><img src="img/schedule.png" alt="The Datum Schedule: three people's job lists with finish and due dates, and a six-week timeline" width="1500" height="900" loading="lazy">
+      <figcaption>The Schedule. Example office and names.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <div class="split flip">
+    <div class="copy">
+      <h2 class="big">No surprises</h2>
+      <p>Change a job's length, rush it, or move it, and Datum shows what would happen first: which jobs get pushed, by how much, and whether any of them would go late.</p>
+      <p>When something would miss a due date, pressing Enter means Cancel. Saying yes to a rush job should be a decision, not an accident.</p>
+    </div>
+    <figure class="effectshot"><img src="img/effect.png" alt="A Check the Effect message listing jobs that would be pushed later, one of them late" width="400" height="236" loading="lazy">
+      <figcaption>The check before a change is saved.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <div class="split">
+    <div class="copy">
+      <h2 class="big">Every project, every client</h2>
+      <p>Projects, clients, consultants and notes live together, so nobody has to ask where things stand. Open a project to see who it's with, what's outstanding, and its history.</p>
+      <p>The Dashboard shows what's active, what's due soon, and what's being worked on right now.</p>
+    </div>
+    <figure><img src="img/dashboard.png" alt="The Datum Dashboard with active projects, due dates and current work" width="1500" height="900" loading="lazy">
+      <figcaption>The Dashboard.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <div class="split flip">
+    <div class="copy">
+      <h2 class="big">Reports that compare against the plan</h2>
+      <p>See which jobs finished on time, how far the schedule moved from the first plan, and where the time went. Print it or save it for the next meeting.</p>
+    </div>
+    <figure><img src="img/reports.png" alt="The Datum Reports screen comparing finished jobs with their due dates" width="1500" height="900" loading="lazy">
+      <figcaption>Reports.</figcaption></figure>
+  </div>
+</section>
+
+<section id="details">
+  <h2 class="big">The details</h2>
+  <div class="titleblock">
+    <div><b>Made for small offices</b><span>Architects, engineers, designers and drafters with a handful of people sharing the work.</span></div>
+    <div><b>Runs on your own network</b><span>Windows PCs and a shared drive. Your data stays in your office.</span></div>
+    <div><b>Backs itself up</b><span>A safety copy every day, and another before every update.</span></div>
+    <div><b>Realistic dates</b><span>Set how much of each person's week goes to project work, and the dates account for it.</span></div>
+    <div><b>Time off and closed days</b><span>Holidays, vacations and half days are built into every finish date.</span></div>
+    <div><b>Help built in</b><span>Press F1 for a plain-English guide to every screen.</span></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><strong>Datum</strong> is in use at its first design office and coming to others soon.</div>
+  <div>© 2026 David Lewis. All rights reserved.</div>
+</footer>
+</div>
+
+<script>
+// Working days shown: 25 (5 weeks). Positions are in days from the left edge.
+const DAYS = 25;
+const people = [
+  {name:"Alex Morgan", role:"Design", jobs:[
+    {t:"Okafor Kitchen", d:3, due:9, c:"--b1"},
+    {t:"Harmon Lake House", d:5, due:15, c:"--b2"},
+    {t:"Whitfield Garage", d:2, due:12, c:"--b4"}]},
+  {name:"Sam Rivera", role:"Rendering", jobs:[
+    {t:"Coastal Model Home", d:3, due:14, c:"--b3"},
+    {t:"Coastal Spec Lot 7", d:4, due:20, c:"--b2"}]},
+  {name:"Jordan Lee", role:"Drafting", jobs:[
+    {t:"Walk-in markup", d:1, due:null, c:"--b5"},
+    {t:"Albers Porch", d:3, due:6, c:"--b4"},
+    {t:"Coastal Spec Lot 7", d:6, due:20, c:"--b2"}]}
+];
+const RUSH = 4;
+const pct = n => (n / DAYS * 100) + "%";
+const weekday = n => ["Mon","Tue","Wed","Thu","Fri"][(n - 1) % 5] + " wk " + (Math.floor((n - 1) / 5) + 1);
+const live = document.querySelector(".live"), rowsEl = document.getElementById("rows");
+
+function draw() {
+  rowsEl.innerHTML = "";
+  people.forEach((p, i) => {
+    const row = document.createElement("div"); row.className = "row";
+    row.innerHTML = `<div class="who"><b>${p.name}</b><small>${p.role}</small></div><div class="track"></div>`;
+    const track = row.querySelector(".track");
+    if (i === 0) {
+      const nb = document.createElement("div");
+      nb.className = "bar new"; nb.style.left = 0; nb.style.width = pct(RUSH); nb.textContent = "Rush rendering";
+      track.appendChild(nb);
+      const dim = document.createElement("div");
+      dim.className = "dim"; dim.style.left = 0; dim.style.width = pct(RUSH);
+      dim.innerHTML = "<span>4 days later</span>"; track.appendChild(dim);
+    }
+    let start = 0;
+    p.jobs.forEach(j => {
+      const b = document.createElement("div");
+      b.className = "bar"; b.dataset.start = start; b.dataset.len = j.d; b.dataset.due = j.due ?? "";
+      b.style.left = pct(start); b.style.width = pct(j.d); b.style.background = `var(${j.c})`;
+      b.textContent = j.t; b.title = j.t;
+      track.appendChild(b);
+      if (j.due) {
+        const due = document.createElement("div");
+        due.className = "due"; due.style.left = pct(j.due); due.dataset.label = "due"; track.appendChild(due);
+      }
+      start += j.d;
+    });
+    rowsEl.appendChild(row);
+  });
+}
+
+function shiftAlex(by) {
+  const bars = rowsEl.querySelector(".row .track").querySelectorAll(".bar:not(.new)");
+  const lines = [];
+  bars.forEach(b => {
+    const end = +b.dataset.start + +b.dataset.len + by;
+    b.style.left = pct(+b.dataset.start + by);
+    const late = b.dataset.due && end > +b.dataset.due;
+    b.classList.toggle("late", !!late);
+    if (by) lines.push(late
+      ? `<li class="late">${b.title}: now ${end - b.dataset.due} days late (due ${weekday(+b.dataset.due)})</li>`
+      : `<li>${b.title}: still on time</li>`);
+  });
+  return lines;
+}
+
+const previewBtn = document.getElementById("previewBtn"), resetBtn = document.getElementById("resetBtn"),
+      status = document.getElementById("status");
+previewBtn.onclick = () => {
+  document.getElementById("effectList").innerHTML = shiftAlex(RUSH).join("");
+  live.classList.add("preview"); previewBtn.hidden = true;
+  document.getElementById("goBtn").focus();
+};
+document.getElementById("cancelBtn").onclick = () => {
+  shiftAlex(0); live.classList.remove("preview"); previewBtn.hidden = false; previewBtn.focus();
+};
+document.getElementById("goBtn").onclick = () => {
+  live.classList.remove("preview"); live.classList.add("done");
+  status.textContent = "1 job is going to be late: Whitfield Garage. Time to call the client."; status.classList.add("bad");
+  resetBtn.hidden = false; resetBtn.focus();
+};
+resetBtn.onclick = () => {
+  live.classList.remove("done"); shiftAlex(0);
+  status.textContent = "Nothing is going to be late."; status.classList.remove("bad");
+  resetBtn.hidden = true; previewBtn.hidden = false; previewBtn.focus();
+};
+draw();
+</script>
+</body>
+</html>
